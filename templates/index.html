@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NBA Player Comparison | CSE 412</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #06090f;
+            --bg-secondary: #0b1120;
+            --bg-card: rgba(17,30,60,0.45);
+            --bg-card-hover: rgba(17,30,60,0.65);
+            --bg-input: rgba(255,255,255,0.04);
+            --border: rgba(255,255,255,0.08);
+            --border-hover: rgba(255,255,255,0.16);
+            --text-primary: #f0f2f8;
+            --text-secondary: #8893a8;
+            --text-muted: #4a5568;
+            --nba-red: #C9082A;
+            --nba-red-light: #e8173f;
+            --nba-red-glow: rgba(201,8,42,0.35);
+            --nba-red-soft: rgba(201,8,42,0.12);
+            --nba-blue: #17408B;
+            --nba-blue-light: #1d5bc0;
+            --nba-blue-glow: rgba(23,64,139,0.35);
+            --nba-blue-soft: rgba(23,64,139,0.15);
+            --green: #34d399;
+            --green-glow: rgba(52,211,153,0.15);
+            --red-delete: #f87171;
+            --red-delete-soft: rgba(248,113,113,0.1);
+            --white-soft: rgba(255,255,255,0.08);
+            --radius: 12px; --radius-sm: 8px; --radius-lg: 16px; --radius-xl: 20px;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+            background: var(--bg-primary); color: var(--text-primary);
+            min-height: 100vh; overflow-x: hidden;
+        }
+        body::before {
+            content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+            background:
+                radial-gradient(ellipse 600px 500px at 10% 0%, rgba(201,8,42,0.07) 0%, transparent 65%),
+                radial-gradient(ellipse 600px 500px at 90% 0%, rgba(23,64,139,0.09) 0%, transparent 65%),
+                radial-gradient(ellipse 800px 400px at 50% 100%, rgba(23,64,139,0.04) 0%, transparent 60%);
+        }
+        .container { max-width:1200px; margin:0 auto; padding:0 28px; position:relative; z-index:1; }
+
+        /* HEADER */
+        header { padding:36px 0 0; }
+        .logo { display:flex; align-items:baseline; gap:6px; margin-bottom:6px; }
+        .logo h1 { font-family:'Bebas Neue',sans-serif; font-size:48px; letter-spacing:3px; line-height:1; }
+        .logo .logo-gradient {
+            background: linear-gradient(90deg, var(--nba-red) 0%, var(--nba-blue-light) 55%, var(--nba-blue) 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            color: transparent;
+        }
+        .logo .white { color: var(--text-primary); }
+        .logo-sub { font-size:13px; color:var(--text-muted); letter-spacing:0.3px; font-weight:500; }
+
+        /* TABS */
+        .nav-tabs { display:flex; gap:3px; margin:32px 0 36px; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); padding:4px; width:fit-content; backdrop-filter:blur(20px); }
+        .nav-tab { padding:10px 24px; border-radius:var(--radius-sm); border:none; background:transparent; color:var(--text-secondary); font-family:'Plus Jakarta Sans',sans-serif; font-size:13.5px; font-weight:600; cursor:pointer; transition:all 0.25s; letter-spacing:0.2px; }
+        .nav-tab:hover { color:var(--text-primary); background:rgba(255,255,255,0.04); }
+        .nav-tab.active { background:var(--nba-red); color:white; box-shadow:0 4px 20px var(--nba-red-glow); }
+
+        /* SECTIONS */
+        .section { display:none; animation:fadeUp 0.35s ease; }
+        .section.active { display:block; }
+        @keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+
+        /* CARDS */
+        .card { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-xl); padding:32px; backdrop-filter:blur(20px); transition:border-color 0.25s; }
+        .card:hover { border-color:var(--border-hover); }
+        .card-title { font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:2px; margin-bottom:22px; }
+
+        /* INPUTS */
+        .input-group { display:flex; flex-direction:column; gap:7px; margin-bottom:16px; }
+        .input-group label { font-size:11.5px; font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.8px; }
+        input, select { background:var(--bg-input); border:1px solid var(--border); border-radius:var(--radius-sm); padding:13px 16px; color:var(--text-primary); font-family:'Plus Jakarta Sans',sans-serif; font-size:14px; font-weight:500; outline:none; transition:all 0.25s; width:100%; }
+        input:focus, select:focus { border-color:var(--nba-blue-light); box-shadow:0 0 0 3px var(--nba-blue-soft), 0 0 20px rgba(23,64,139,0.1); }
+        input::placeholder { color:var(--text-muted); font-weight:400; }
+        select option { background:var(--bg-secondary); color:var(--text-primary); }
+
+        /* BUTTONS */
+        .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:13px 28px; border-radius:50px; border:none; font-family:'Plus Jakarta Sans',sans-serif; font-size:14px; font-weight:700; cursor:pointer; transition:all 0.3s ease; letter-spacing:0.3px; position:relative; overflow:hidden; }
+        .btn-primary { background:var(--nba-red); color:white; box-shadow:0 4px 20px var(--nba-red-glow), 0 0 60px rgba(201,8,42,0.08); }
+        .btn-primary:hover { background:var(--nba-red-light); transform:translateY(-2px); box-shadow:0 6px 30px var(--nba-red-glow), 0 0 80px rgba(201,8,42,0.12); }
+        .btn-primary:active { transform:translateY(0); }
+        .btn-primary::before { content:''; position:absolute; inset:0; background:linear-gradient(135deg,rgba(255,255,255,0.12),transparent 60%); pointer-events:none; }
+        .btn-blue { background:var(--nba-blue); color:white; box-shadow:0 4px 20px var(--nba-blue-glow); }
+        .btn-blue:hover { background:var(--nba-blue-light); transform:translateY(-2px); box-shadow:0 6px 30px var(--nba-blue-glow); }
+        .btn-blue::before { content:''; position:absolute; inset:0; background:linear-gradient(135deg,rgba(255,255,255,0.1),transparent 60%); pointer-events:none; }
+        .btn-secondary { background:rgba(255,255,255,0.05); color:var(--text-primary); border:1px solid var(--border); backdrop-filter:blur(12px); }
+        .btn-secondary:hover { background:rgba(255,255,255,0.08); border-color:var(--border-hover); transform:translateY(-1px); }
+        .btn-danger { background:var(--red-delete-soft); color:var(--red-delete); border:1px solid rgba(248,113,113,0.15); }
+        .btn-danger:hover { background:rgba(248,113,113,0.18); transform:translateY(-1px); }
+        .btn-ghost { background:transparent; color:var(--text-secondary); border:1px solid var(--border); }
+        .btn-ghost:hover { color:var(--text-primary); border-color:var(--border-hover); background:rgba(255,255,255,0.03); }
+        .btn-sm { padding:8px 18px; font-size:12.5px; }
+
+        /* SEARCH */
+        .search-bar { position:relative; }
+        .search-bar input { padding-left:46px; font-size:15px; border-radius:50px; height:50px; }
+        .search-bar .search-icon { position:absolute; left:18px; top:50%; transform:translateY(-50%); color:var(--text-muted); font-size:16px; pointer-events:none; }
+        .search-results { position:absolute; top:calc(100% + 6px); left:0; right:0; background:var(--bg-secondary); border:1px solid var(--border); border-radius:var(--radius); max-height:320px; overflow-y:auto; z-index:100; display:none; box-shadow:0 16px 48px rgba(0,0,0,0.5); }
+        .search-results.visible { display:block; }
+        .search-result-item { padding:13px 18px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); transition:background 0.15s; }
+        .search-result-item:last-child { border-bottom:none; }
+        .search-result-item:hover { background:var(--nba-red-soft); }
+        .search-result-item .player-name { font-weight:700; font-size:14px; }
+        .search-result-item .team-badge { font-size:11.5px; color:white; background:var(--nba-blue); padding:4px 12px; border-radius:50px; font-weight:700; letter-spacing:0.5px; }
+
+        /* COMPARE */
+        .compare-container { display:grid; grid-template-columns:1fr auto 1fr; gap:0; margin-top:24px; }
+        .compare-vs { display:flex; align-items:center; justify-content:center; padding:0 28px; }
+        .compare-vs span { font-family:'Bebas Neue',sans-serif; font-size:38px; color:var(--nba-red); letter-spacing:4px; }
+        .player-card { text-align:center; }
+        .player-card .player-name { font-family:'Bebas Neue',sans-serif; font-size:34px; letter-spacing:1.5px; margin-bottom:4px; }
+        .player-card .player-team { font-size:13.5px; font-weight:700; margin-bottom:4px; letter-spacing:0.3px; }
+        .player-card .player-team.team-1 { color:var(--nba-red-light); }
+        .player-card .player-team.team-2 { color:var(--nba-blue-light); }
+        .player-card .player-info { color:var(--text-muted); font-size:12.5px; margin-bottom:20px; font-weight:500; }
+        .stat-label { font-size:11px; color:var(--text-secondary); text-transform:uppercase; letter-spacing:1.2px; font-weight:700; }
+        .stat-value { font-family:'Bebas Neue',sans-serif; font-size:28px; letter-spacing:1px; }
+        .stat-value.winner { color:var(--green); }
+        .stat-value.loser { color:var(--text-muted); }
+        .compare-stats { margin-top:24px; }
+        .compare-stat-row { display:grid; grid-template-columns:1fr auto 1fr; gap:0; padding:14px 0; border-bottom:1px solid var(--border); align-items:center; }
+        .compare-stat-row:last-child { border-bottom:none; }
+        .compare-stat-row .stat-value { text-align:center; }
+        .compare-stat-row .stat-label { text-align:center; padding:0 16px; min-width:80px; }
+        .selector-row { display:grid; grid-template-columns:1fr auto 1fr; gap:16px; align-items:end; margin-bottom:12px; }
+        .selector-row .compare-vs { padding:0 8px; padding-bottom:14px; }
+
+        /* TABLE */
+        .data-table { width:100%; border-collapse:collapse; }
+        .data-table th { text-align:left; font-size:10.5px; color:var(--text-muted); text-transform:uppercase; letter-spacing:1.2px; font-weight:700; padding:14px; border-bottom:1px solid var(--border); }
+        .data-table td { padding:14px; font-size:13.5px; border-bottom:1px solid var(--border); color:var(--text-secondary); font-weight:500; }
+        .data-table tr { transition:all 0.15s; }
+        .data-table tr:hover td { color:var(--text-primary); background:var(--nba-blue-soft); }
+        .data-table .name-cell { color:var(--text-primary); font-weight:700; }
+
+        /* LAYOUT */
+        .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px 20px; }
+        .form-actions { display:flex; gap:12px; margin-top:24px; }
+        .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+        .divider { height:1px; background:var(--border); margin:20px 0; }
+        .section-label { font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:1.5px; }
+        .badge { font-size:11px; padding:4px 12px; border-radius:50px; font-weight:700; letter-spacing:0.5px; }
+        .badge-red { background:var(--nba-red-soft); color:var(--nba-red-light); }
+        .badge-blue { background:var(--nba-blue-soft); color:var(--nba-blue-light); }
+        .empty-state { text-align:center; padding:72px 20px; color:var(--text-muted); }
+        .empty-state .icon { font-size:52px; margin-bottom:16px; }
+        .empty-state p { font-size:15px; font-weight:500; }
+
+        /* TOAST */
+        .toast-container { position:fixed; top:24px; right:24px; z-index:1000; display:flex; flex-direction:column; gap:8px; }
+        .toast { padding:14px 22px; border-radius:50px; font-size:13.5px; font-weight:600; animation:slideIn 0.3s ease, fadeOut 0.3s ease 2.7s forwards; backdrop-filter:blur(20px); }
+        .toast.success { background:var(--green-glow); color:var(--green); border:1px solid rgba(52,211,153,0.2); box-shadow:0 8px 32px rgba(52,211,153,0.1); }
+        .toast.error { background:var(--nba-red-soft); color:var(--nba-red-light); border:1px solid rgba(201,8,42,0.2); }
+        @keyframes slideIn { from{transform:translateX(100px);opacity:0} to{transform:translateX(0);opacity:1} }
+        @keyframes fadeOut { to{opacity:0;transform:translateY(-8px)} }
+
+        .guide-item { padding:16px 0; border-bottom:1px solid var(--border); }
+        .guide-item:last-child { border-bottom:none; }
+        .guide-item strong { color:var(--nba-red-light); }
+
+        ::-webkit-scrollbar { width:5px; }
+        ::-webkit-scrollbar-track { background:transparent; }
+        ::-webkit-scrollbar-thumb { background:rgba(23,64,139,0.3); border-radius:3px; }
+
+        footer { text-align:center; padding:44px 0; color:var(--text-muted); font-size:12.5px; font-weight:500; border-top:1px solid var(--border); margin-top:72px; }
+        .footer-actions { margin-top:14px; display:flex; justify-content:center; gap:16px; flex-wrap:wrap; align-items:center; }
+        .footer-staff { background:none; border:none; color:var(--text-muted); font-size:12px; font-weight:600; cursor:pointer; text-decoration:underline; text-underline-offset:3px; font-family:'Plus Jakarta Sans',sans-serif; }
+        .footer-staff:hover { color:var(--text-secondary); }
+        .admin-badge { font-size:11px; font-weight:700; color:var(--green); letter-spacing:0.5px; }
+
+        .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.78); backdrop-filter:blur(8px); z-index:500; display:none; justify-content:center; align-items:center; padding:20px; }
+        .modal-overlay.visible { display:flex; animation:fadeUp 0.25s ease; }
+        .modal-box { background:var(--bg-secondary); border:1px solid var(--border); border-radius:var(--radius-xl); padding:32px; max-width:400px; width:100%; box-shadow:0 24px 80px rgba(0,0,0,0.5); }
+        .modal-box h2 { font-family:'Bebas Neue',sans-serif; font-size:26px; letter-spacing:2px; margin-bottom:8px; }
+        .modal-box p { color:var(--text-secondary); font-size:13px; margin-bottom:20px; line-height:1.5; }
+
+        .nav-tab.admin-only { display:none !important; }
+        .nav-tabs.staff-unlocked .nav-tab.admin-only { display:inline-flex !important; }
+
+        @media (max-width:768px) {
+            .compare-container,.compare-stat-row,.selector-row { grid-template-columns:1fr; }
+            .compare-vs { padding:16px 0; }
+            .form-grid,.grid-2 { grid-template-columns:1fr; }
+            .logo h1 { font-size:32px; }
+            .nav-tabs { width:100%; overflow-x:auto; }
+        }
+    </style>
+</head>
+<body>
+<div class="toast-container" id="toastContainer"></div>
+<div class="modal-overlay" id="adminModal" role="dialog" aria-labelledby="adminModalTitle">
+    <div class="modal-box">
+        <h2 id="adminModalTitle">Staff login</h2>
+        <p>Enter the team admin password to manage players and teams. Compare and Browse stay available to everyone.</p>
+        <form id="adminLoginForm" onsubmit="submitAdminLogin(event)">
+            <div class="input-group"><label>Password</label><input type="password" id="adminPassword" autocomplete="current-password" required></div>
+            <div class="form-actions" style="margin-top:8px;">
+                <button type="submit" class="btn btn-primary">Sign in</button>
+                <button type="button" class="btn btn-ghost" onclick="closeAdminModal()">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+<div class="container">
+    <header>
+        <div class="logo"><h1><span class="logo-gradient">NBA PLAYER</span> <span class="white">COMPARE</span></h1></div>
+        <div class="logo-sub">CSE 412 / Database Management / Group 26</div>
+        <div class="nav-tabs" id="mainNavTabs">
+            <button class="nav-tab active" data-tab="compare">Compare</button>
+            <button class="nav-tab" data-tab="browse">Browse</button>
+            <button class="nav-tab admin-only" data-tab="create">Add Player</button>
+            <button class="nav-tab admin-only" data-tab="edit">Edit Player</button>
+            <button class="nav-tab admin-only" data-tab="manage">Manage Teams</button>
+        </div>
+    </header>
+
+    <div class="section active" id="tab-compare">
+        <div class="card">
+            <div class="selector-row">
+                <div class="search-bar"><span class="search-icon">&#128269;</span><input type="text" id="search1" placeholder="Search Player 1..." autocomplete="off"><div class="search-results" id="results1"></div></div>
+                <div class="compare-vs"><span>VS</span></div>
+                <div class="search-bar"><span class="search-icon">&#128269;</span><input type="text" id="search2" placeholder="Search Player 2..." autocomplete="off"><div class="search-results" id="results2"></div></div>
+            </div>
+            <div style="margin-top:16px;"><button class="btn btn-primary" onclick="runCompare()">Compare Players</button></div>
+        </div>
+        <div id="compareResult"><div class="empty-state" style="margin-top:40px;"><div class="icon">&#127936;</div><p>Search and select two players to compare their career stats</p></div></div>
+    </div>
+
+    <div class="section" id="tab-browse">
+        <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;flex-wrap:wrap;gap:12px;">
+                <div class="card-title" style="margin-bottom:0;">All Players</div>
+                <div class="search-bar" style="max-width:300px;flex:1;"><span class="search-icon">&#128269;</span><input type="text" id="browseSearch" placeholder="Filter players..." autocomplete="off" style="height:44px;"></div>
+            </div>
+            <div style="overflow-x:auto;">
+                <table class="data-table"><thead><tr><th>Player</th><th>Team</th><th>PPG</th><th>RPG</th><th>APG</th><th>FG%</th><th>3P%</th></tr></thead><tbody id="playersBody"></tbody></table>
+            </div>
+        </div>
+    </div>
+
+    <div class="section" id="tab-create">
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-title">Add New Player</div>
+                <form id="createPlayerForm" onsubmit="createPlayer(event)">
+                    <div class="form-grid">
+                        <div class="input-group"><label>Player ID</label><input type="number" name="playerid" required placeholder="e.g. 9999001"></div>
+                        <div class="input-group"><label>Team</label><select name="teamid" id="teamSelect"></select></div>
+                        <div class="input-group"><label>First Name</label><input type="text" name="firstname" required placeholder="First name"></div>
+                        <div class="input-group"><label>Last Name</label><input type="text" name="lastname" required placeholder="Last name"></div>
+                        <div class="input-group"><label>Birth Date</label><input type="date" name="birthdate"></div>
+                        <div class="input-group"><label>College</label><input type="text" name="college" placeholder="e.g. Duke"></div>
+                        <div class="input-group"><label>Height</label><input type="text" name="height" placeholder="e.g. 6-6"></div>
+                        <div class="input-group"><label>Weight (lbs)</label><input type="number" name="weight" placeholder="e.g. 220"></div>
+                        <div class="input-group"><label>Age</label><input type="number" name="age" placeholder="e.g. 25"></div>
+                    </div>
+                    <div class="divider"></div>
+                    <div class="section-label" style="margin-bottom:16px;">Career Stats (Optional)</div>
+                    <div class="form-grid">
+                        <div class="input-group"><label>PPG</label><input type="number" step="0.1" name="ppg" placeholder="0.0"></div>
+                        <div class="input-group"><label>RPG</label><input type="number" step="0.1" name="rpg" placeholder="0.0"></div>
+                        <div class="input-group"><label>APG</label><input type="number" step="0.1" name="apg" placeholder="0.0"></div>
+                        <div class="input-group"><label>SPG</label><input type="number" step="0.1" name="stealspg" placeholder="0.0"></div>
+                        <div class="input-group"><label>BPG</label><input type="number" step="0.1" name="blockspg" placeholder="0.0"></div>
+                        <div class="input-group"><label>TOPG</label><input type="number" step="0.1" name="topg" placeholder="0.0"></div>
+                        <div class="input-group"><label>FG %</label><input type="number" step="0.01" name="fg_pct" placeholder="0.00"></div>
+                        <div class="input-group"><label>3P %</label><input type="number" step="0.01" name="threep_pct" placeholder="0.00"></div>
+                    </div>
+                    <div class="form-actions"><button type="submit" class="btn btn-primary">Add Player</button><button type="reset" class="btn btn-ghost">Clear Form</button></div>
+                </form>
+            </div>
+            <div class="card">
+                <div class="card-title">Quick Guide</div>
+                <div style="color:var(--text-secondary);font-size:14px;line-height:1.9;font-weight:500;">
+                    <div class="guide-item"><strong>Player ID</strong><br><span style="color:var(--text-muted);">Unique numeric identifier. Use a large number (9999001+) for fictional entries.</span></div>
+                    <div class="guide-item"><strong>Team</strong><br><span style="color:var(--text-muted);">Auto-populated from your database. Add new teams in the Manage Teams tab.</span></div>
+                    <div class="guide-item"><strong>Career Stats</strong><br><span style="color:var(--text-muted);">Optional at creation. Changing stats for existing players: use Neon SQL or add a future admin tool.</span></div>
+                    <div class="guide-item"><strong>Percentages</strong><br><span style="color:var(--text-muted);">Enter as decimals: 0.48 for 48%, 0.35 for 35%.</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section" id="tab-edit">
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-title">Edit player profile</div>
+                <p style="color:var(--text-secondary);font-size:13px;margin-bottom:20px;font-weight:500;">Updates the <strong style="color:var(--text-primary);">player</strong> row only (name, team, bio). Career stats are not changed here.</p>
+                <div class="input-group"><label>Find player</label>
+                    <div class="search-bar"><span class="search-icon">&#128269;</span><input type="text" id="editSearch" placeholder="Type at least 2 letters (e.g. Curry, James)..." autocomplete="off"><div class="search-results" id="editSearchResults"></div></div>
+                </div>
+                <p id="editSelectedLabel" style="display:none;font-size:13px;color:var(--text-secondary);margin-bottom:4px;font-weight:600;"></p>
+                <button type="button" class="btn btn-ghost btn-sm" id="editPickAnother" style="display:none;margin-bottom:16px;" onclick="resetEditPlayerPicker()">Pick a different player</button>
+                <form id="editProfileForm" onsubmit="submitEditProfile(event)" style="display:none;">
+                    <input type="hidden" name="playerid" id="editProfilePlayerId">
+                    <div class="form-grid">
+                        <div class="input-group"><label>First name</label><input type="text" name="ef_firstname" required></div>
+                        <div class="input-group"><label>Last name</label><input type="text" name="ef_lastname" required></div>
+                        <div class="input-group" style="grid-column:1/-1;"><label>Team</label><select name="ef_teamid" id="editTeamSelect"></select></div>
+                        <div class="input-group"><label>Birth date</label><input type="date" name="ef_birthdate"></div>
+                        <div class="input-group"><label>College</label><input type="text" name="ef_college"></div>
+                        <div class="input-group"><label>Height</label><input type="text" name="ef_height" placeholder="e.g. 6-9"></div>
+                        <div class="input-group"><label>Weight (lbs)</label><input type="number" name="ef_weight" placeholder="e.g. 250"></div>
+                        <div class="input-group"><label>Age</label><input type="number" name="ef_age"></div>
+                    </div>
+                    <div class="form-actions"><button type="submit" class="btn btn-primary">Save profile</button></div>
+                </form>
+            </div>
+            <div class="card">
+                <div class="card-title">Notes</div>
+                <div style="color:var(--text-secondary);font-size:14px;line-height:1.85;font-weight:500;">
+                    <div class="guide-item"><strong>Find player</strong><br><span style="color:var(--text-muted);">Search runs against the database (not a short dropdown), so you can reach any name.</span></div>
+                    <div class="guide-item"><strong>Team</strong><br><span style="color:var(--text-muted);">Pick &ldquo;Free agent&rdquo; to clear <code style="font-size:12px;">teamid</code> in the database.</span></div>
+                    <div class="guide-item"><strong>Session</strong><br><span style="color:var(--text-muted);">Stay signed in until you use Staff logout or close the browser (cookie).</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section" id="tab-manage">
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-title">Add New Team</div>
+                <form id="createTeamForm" onsubmit="createTeam(event)">
+                    <div class="form-grid">
+                        <div class="input-group"><label>Team ID</label><input type="number" name="teamid" required placeholder="e.g. 9999999"></div>
+                        <div class="input-group"><label>Abbreviation</label><input type="text" name="abbreviation" required maxlength="3" placeholder="e.g. SEA" style="text-transform:uppercase;"></div>
+                        <div class="input-group"><label>Team Name</label><input type="text" name="name" required placeholder="e.g. Seattle SuperSonics"></div>
+                        <div class="input-group"><label>City</label><input type="text" name="city" required placeholder="e.g. Seattle"></div>
+                    </div>
+                    <div class="form-actions"><button type="submit" class="btn btn-blue">Add Team</button></div>
+                </form>
+            </div>
+            <div class="card">
+                <div class="card-title">All Teams</div>
+                <div style="overflow-x:auto;max-height:500px;overflow-y:auto;">
+                    <table class="data-table"><thead><tr><th>Team</th><th>City</th><th>Abbr</th><th></th></tr></thead><tbody id="teamsBody"></tbody></table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        CSE 412 / Database Management / Spring 2026 / Group 26<br>Logan Reny &middot; Shawn Peng &middot; Tushar Singh Pawaiya &middot; Kush Patel
+        <div class="footer-actions">
+            <span id="adminBadge" class="admin-badge" style="display:none;">Staff signed in</span>
+            <button type="button" class="footer-staff" id="btnStaffLogin" onclick="openAdminModal()">Staff login</button>
+            <button type="button" class="footer-staff" id="btnStaffLogout" style="display:none;" onclick="staffLogout()">Staff logout</button>
+        </div>
+    </footer>
+</div>
+
+<script>
+let selectedPlayer1=null,selectedPlayer2=null,allTeams=[];
+
+function apiFetch(url, opts = {}) {
+    return fetch(url, { credentials: 'same-origin', ...opts });
+}
+
+function escHtml(s) {
+    return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function setAdminUI(isAdmin) {
+    document.getElementById('mainNavTabs').classList.toggle('staff-unlocked', isAdmin);
+    document.getElementById('adminBadge').style.display = isAdmin ? 'inline' : 'none';
+    document.getElementById('btnStaffLogin').style.display = isAdmin ? 'none' : 'inline';
+    document.getElementById('btnStaffLogout').style.display = isAdmin ? 'inline' : 'none';
+    if (!isAdmin) resetEditPlayerPicker();
+}
+
+function openAdminModal() {
+    document.getElementById('adminModal').classList.add('visible');
+    document.getElementById('adminPassword').focus();
+}
+function closeAdminModal() {
+    document.getElementById('adminModal').classList.remove('visible');
+}
+document.getElementById('adminModal').addEventListener('click', (e) => {
+    if (e.target.id === 'adminModal') closeAdminModal();
+});
+
+async function submitAdminLogin(e) {
+    e.preventDefault();
+    const password = document.getElementById('adminPassword').value;
+    try {
+        const res = await apiFetch('/api/admin/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password }),
+        });
+        const data = await res.json();
+        if (res.ok) {
+            document.getElementById('adminPassword').value = '';
+            closeAdminModal();
+            setAdminUI(true);
+            toast('Signed in', 'success');
+            resetEditPlayerPicker();
+            fillEditTeamSelect();
+        } else {
+            toast(data.error || 'Login failed', 'error');
+        }
+    } catch {
+        toast('Network error', 'error');
+    }
+}
+
+async function staffLogout() {
+    await apiFetch('/api/admin/logout', { method: 'POST' });
+    setAdminUI(false);
+    document.querySelectorAll('.nav-tab').forEach((t) => t.classList.remove('active'));
+    document.querySelectorAll('.section').forEach((s) => s.classList.remove('active'));
+    const compareTab = document.querySelector('.nav-tab[data-tab="compare"]');
+    compareTab.classList.add('active');
+    document.getElementById('tab-compare').classList.add('active');
+    toast('Signed out', 'success');
+}
+
+function fillEditTeamSelect() {
+    const el = document.getElementById('editTeamSelect');
+    if (!el) return;
+    el.innerHTML =
+        '<option value="">Free agent</option>' +
+        allTeams.map((t) => `<option value="${t.teamid}">${escHtml(t.name)}</option>`).join('');
+}
+
+function resetEditPlayerPicker() {
+    const inp = document.getElementById('editSearch');
+    const resEl = document.getElementById('editSearchResults');
+    const form = document.getElementById('editProfileForm');
+    const lbl = document.getElementById('editSelectedLabel');
+    const btn = document.getElementById('editPickAnother');
+    const hid = document.getElementById('editProfilePlayerId');
+    if (inp) inp.value = '';
+    if (resEl) {
+        resEl.innerHTML = '';
+        resEl.classList.remove('visible');
+    }
+    if (form) form.style.display = 'none';
+    if (hid) hid.value = '';
+    if (lbl) {
+        lbl.textContent = '';
+        lbl.style.display = 'none';
+    }
+    if (btn) btn.style.display = 'none';
+}
+
+async function loadEditProfileForm(playerId) {
+    const form = document.getElementById('editProfileForm');
+    const res = await apiFetch(`/api/players/${playerId}`);
+    if (!res.ok) {
+        toast('Could not load player', 'error');
+        return;
+    }
+    const p = await res.json();
+    form.style.display = 'block';
+    document.getElementById('editProfilePlayerId').value = p.playerid;
+    form.ef_firstname.value = p.firstname || '';
+    form.ef_lastname.value = p.lastname || '';
+    fillEditTeamSelect();
+    form.ef_teamid.value = p.teamid != null ? String(p.teamid) : '';
+    form.ef_birthdate.value = p.birthdate ? String(p.birthdate).slice(0, 10) : '';
+    form.ef_college.value = p.college || '';
+    form.ef_height.value = p.height || '';
+    form.ef_weight.value = p.weight != null ? p.weight : '';
+    form.ef_age.value = p.age != null ? p.age : '';
+}
+
+function setupEditPlayerSearch() {
+    const input = document.getElementById('editSearch');
+    const results = document.getElementById('editSearchResults');
+    if (!input || input.dataset.wired === '1') return;
+    input.dataset.wired = '1';
+    input.addEventListener(
+        'input',
+        debounce(async () => {
+            const q = input.value.trim();
+            if (q.length < 2) {
+                results.classList.remove('visible');
+                return;
+            }
+            const res = await apiFetch(`/api/players?search=${encodeURIComponent(q)}`);
+            const players = await res.json();
+            results.innerHTML = players
+                .map(
+                    (p) =>
+                        `<div class="search-result-item" data-id="${p.playerid}"><span class="player-name">${escHtml(p.firstname)} ${escHtml(p.lastname)}</span><span class="team-badge">${escHtml(p.abbreviation || 'FA')}</span></div>`
+                )
+                .join('');
+            results.querySelectorAll('.search-result-item').forEach((item) => {
+                item.addEventListener('click', async () => {
+                    const id = parseInt(item.dataset.id, 10);
+                    const nameText = item.querySelector('.player-name').textContent;
+                    input.value = nameText;
+                    results.classList.remove('visible');
+                    await loadEditProfileForm(id);
+                    const lbl = document.getElementById('editSelectedLabel');
+                    lbl.textContent = 'Editing: ' + nameText;
+                    lbl.style.display = 'block';
+                    document.getElementById('editPickAnother').style.display = 'inline-flex';
+                });
+            });
+            results.classList.add('visible');
+        }, 250)
+    );
+    document.addEventListener('click', (e) => {
+        if (!input.contains(e.target) && !results.contains(e.target)) results.classList.remove('visible');
+    });
+}
+
+async function submitEditProfile(e) {
+    e.preventDefault();
+    const form = e.target;
+    const id = document.getElementById('editProfilePlayerId').value;
+    const teamRaw = form.ef_teamid.value;
+    const body = {
+        firstname: form.ef_firstname.value.trim(),
+        lastname: form.ef_lastname.value.trim(),
+        teamid: teamRaw === '' ? null : parseInt(teamRaw, 10),
+        birthdate: form.ef_birthdate.value || null,
+        college: form.ef_college.value.trim() || null,
+        height: form.ef_height.value.trim() || null,
+        weight: form.ef_weight.value === '' ? null : parseInt(form.ef_weight.value, 10),
+        age: form.ef_age.value === '' ? null : parseInt(form.ef_age.value, 10),
+    };
+    try {
+        const res = await apiFetch(`/api/players/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+        });
+        const data = await res.json();
+        if (res.ok) {
+            toast('Player profile saved', 'success');
+            await loadTeams();
+            fillEditTeamSelect();
+            await loadEditProfileForm(parseInt(id, 10));
+            await loadPlayers();
+        } else {
+            toast(data.error || 'Save failed', 'error');
+        }
+    } catch {
+        toast('Network error', 'error');
+    }
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+    try {
+        const st = await apiFetch('/api/admin/status');
+        const stj = await st.json();
+        setAdminUI(!!stj.admin);
+    } catch {
+        setAdminUI(false);
+    }
+    await loadTeams();
+    fillEditTeamSelect();
+    setupEditPlayerSearch();
+    setupTabs();
+    setupSearch('search1', 'results1', 1);
+    setupSearch('search2', 'results2', 2);
+    document.getElementById('browseSearch').addEventListener('input', debounce(loadPlayers, 300));
+    loadPlayers();
+});
+
+function setupTabs() {
+    document.querySelectorAll('.nav-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+            document.querySelectorAll('.nav-tab').forEach((t) => t.classList.remove('active'));
+            document.querySelectorAll('.section').forEach((s) => s.classList.remove('active'));
+            tab.classList.add('active');
+            document.getElementById(`tab-${tab.dataset.tab}`).classList.add('active');
+            if (tab.dataset.tab === 'browse') loadPlayers();
+            if (tab.dataset.tab === 'manage') loadTeamsList();
+            if (tab.dataset.tab === 'edit') {
+                fillEditTeamSelect();
+                setupEditPlayerSearch();
+            }
+        });
+    });
+}
+
+function setupSearch(inputId, resultsId, slot) {
+    const input = document.getElementById(inputId),
+        results = document.getElementById(resultsId);
+    input.addEventListener(
+        'input',
+        debounce(async () => {
+            const q = input.value.trim();
+            if (q.length < 2) {
+                results.classList.remove('visible');
+                return;
+            }
+            const res = await apiFetch(`/api/players?search=${encodeURIComponent(q)}`);
+            const players = await res.json();
+            results.innerHTML = players
+                .map(
+                    (p) =>
+                        `<div class="search-result-item" data-id="${p.playerid}"><span class="player-name">${escHtml(p.firstname)} ${escHtml(p.lastname)}</span><span class="team-badge">${escHtml(p.abbreviation || 'FA')}</span></div>`
+                )
+                .join('');
+            results.querySelectorAll('.search-result-item').forEach((item) => {
+                item.addEventListener('click', () => {
+                    if (slot === 1) selectedPlayer1 = parseInt(item.dataset.id, 10);
+                    else selectedPlayer2 = parseInt(item.dataset.id, 10);
+                    input.value = item.querySelector('.player-name').textContent;
+                    results.classList.remove('visible');
+                });
+            });
+            results.classList.add('visible');
+        }, 250)
+    );
+    document.addEventListener('click', (e) => {
+        if (!input.contains(e.target) && !results.contains(e.target)) results.classList.remove('visible');
+    });
+}
+
+function playerBioLine(p){
+    const parts=[];
+    if(p.height)parts.push(p.height);
+    if(p.weight)parts.push(p.weight+' lbs');
+    if(p.college)parts.push(p.college);
+    return parts.length?parts.join(' / '):'';
+}
+async function runCompare(){
+    if(!selectedPlayer1||!selectedPlayer2){toast('Select both players first','error');return;}
+    const res=await apiFetch(`/api/compare?p1=${selectedPlayer1}&p2=${selectedPlayer2}`);const players=await res.json();
+    if(players.length<2){toast('Could not find both players','error');return;}
+    const p1=players.find(p=>p.playerid===selectedPlayer1)||players[0],p2=players.find(p=>p.playerid===selectedPlayer2)||players[1];
+    const stats=[{key:'ppg',label:'PPG',higher:true},{key:'rpg',label:'RPG',higher:true},{key:'apg',label:'APG',higher:true},{key:'fg_pct',label:'FG%',higher:true},{key:'threep_pct',label:'3P%',higher:true}];
+    const fmt=(v,k)=>{if(v==null)return'---';if(k==='fg_pct'||k==='threep_pct')return(parseFloat(v)*100).toFixed(1)+'%';return parseFloat(v).toFixed(1);};
+    const rows=stats.map(s=>{const v1=parseFloat(p1[s.key])||0,v2=parseFloat(p2[s.key])||0;let w1='',w2='';if(s.higher){if(v1>v2){w1='winner';w2='loser';}else if(v2>v1){w2='winner';w1='loser';}}else{if(v1<v2){w1='winner';w2='loser';}else if(v2<v1){w2='winner';w1='loser';}}return`<div class="compare-stat-row"><div class="stat-value ${w1}">${fmt(p1[s.key],s.key)}</div><div class="stat-label">${s.label}</div><div class="stat-value ${w2}">${fmt(p2[s.key],s.key)}</div></div>`;}).join('');
+    document.getElementById('compareResult').innerHTML=`<div class="card" style="margin-top:28px;"><div class="compare-container"><div class="player-card"><div class="player-name">${p1.firstname} ${p1.lastname}</div><div class="player-team team-1">${p1.teamname||'Free Agent'}</div><div class="player-info">${playerBioLine(p1)||'&nbsp;'}</div></div><div class="compare-vs"><span>VS</span></div><div class="player-card"><div class="player-name">${p2.firstname} ${p2.lastname}</div><div class="player-team team-2">${p2.teamname||'Free Agent'}</div><div class="player-info">${playerBioLine(p2)||'&nbsp;'}</div></div></div><div class="compare-stats"><div class="compare-stat-row" style="border-bottom:2px solid var(--border);"><div class="stat-label" style="color:var(--nba-red-light);">${p1.abbreviation||'—'}</div><div class="stat-label">STAT</div><div class="stat-label" style="color:var(--nba-blue-light);">${p2.abbreviation||'—'}</div></div>${rows}</div></div>`;
+}
+
+async function loadPlayers(){
+    const search=document.getElementById('browseSearch')?.value||'';const res=await apiFetch(`/api/players?search=${encodeURIComponent(search)}`);const players=await res.json();const body=document.getElementById('playersBody');body.innerHTML='';
+    for(const p of players){let ppg='---',rpg='---',apg='---',fg='---',tp='---';try{const r2=await apiFetch(`/api/players/${p.playerid}`);const f=await r2.json();if(f.ppg!=null)ppg=parseFloat(f.ppg).toFixed(1);if(f.rpg!=null)rpg=parseFloat(f.rpg).toFixed(1);if(f.apg!=null)apg=parseFloat(f.apg).toFixed(1);if(f.fg_pct!=null)fg=(f.fg_pct*100).toFixed(1)+'%';if(f.threep_pct!=null)tp=(f.threep_pct*100).toFixed(1)+'%';}catch(e){}
+    body.innerHTML+=`<tr><td class="name-cell">${escHtml(p.firstname)} ${escHtml(p.lastname)}</td><td><span class="badge badge-blue">${escHtml(p.abbreviation||'FA')}</span></td><td>${ppg}</td><td>${rpg}</td><td>${apg}</td><td>${fg}</td><td>${tp}</td></tr>`;}
+}
+
+async function createPlayer(e){e.preventDefault();const data=Object.fromEntries(new FormData(e.target));['playerid','teamid','weight','age'].forEach(k=>{if(data[k])data[k]=parseInt(data[k],10);});['ppg','rpg','apg','stealspg','blockspg','topg','fg_pct','threep_pct'].forEach(k=>{if(data[k])data[k]=parseFloat(data[k]);});try{const res=await apiFetch('/api/players',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const result=await res.json();if(res.ok){toast(`Added ${data.firstname} ${data.lastname}`,'success');e.target.reset();}else toast(result.error||'Failed','error');}catch{toast('Network error','error');}}
+
+async function loadTeams(){const res=await apiFetch('/api/teams');allTeams=await res.json();document.getElementById('teamSelect').innerHTML='<option value="">-- Select Team --</option>'+allTeams.map(t=>`<option value="${t.teamid}">${escHtml(t.name)}</option>`).join('');fillEditTeamSelect();}
+async function loadTeamsList(){if(!allTeams.length)await loadTeams();document.getElementById('teamsBody').innerHTML=allTeams.map(t=>`<tr><td class="name-cell">${escHtml(t.name)}</td><td>${escHtml(t.city)}</td><td><span class="badge badge-blue">${escHtml(t.abbreviation)}</span></td><td><button type="button" class="btn btn-danger btn-sm" onclick="deleteTeam(${t.teamid})">Delete</button></td></tr>`).join('');}
+async function createTeam(e){e.preventDefault();const data=Object.fromEntries(new FormData(e.target));data.teamid=parseInt(data.teamid,10);data.abbreviation=data.abbreviation.toUpperCase();try{const res=await apiFetch('/api/teams',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});if(res.ok){toast(`Added ${data.name}`,'success');e.target.reset();await loadTeams();loadTeamsList();}else{const err=await res.json();toast(err.error||'Failed','error');}}catch{toast('Network error','error');}}
+async function deleteTeam(teamId){if(!confirm('Delete this team? Players on this team become free agents.'))return;try{const res=await apiFetch(`/api/teams/${teamId}`,{method:'DELETE'});if(res.ok){toast('Team deleted','success');await loadTeams();loadTeamsList();}else{const err=await res.json();toast(err.error||'Delete failed','error');}}catch{toast('Network error','error');}}
+
+function toast(message,type='success'){const el=document.createElement('div');el.className=`toast ${type}`;el.textContent=message;document.getElementById('toastContainer').appendChild(el);setTimeout(()=>el.remove(),3000);}
+function debounce(fn,ms){let timer;return function(...args){clearTimeout(timer);timer=setTimeout(()=>fn.apply(this,args),ms);};}
+</script>
+</body>
+</html>
